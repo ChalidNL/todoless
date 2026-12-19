@@ -30,6 +30,7 @@ describe('Tasks screen sections', () => {
         task('c', 'Future task', { dueDate: now + 72 * HOUR }),
         task('d', 'Blocked and overdue', { dueDate: now - HOUR, blocked: true }),
         task('e', 'Inbox item overdue', { status: 'backlog', dueDate: now - HOUR }),
+        task('f', 'Started task', { status: 'in_progress' }),
       ],
       activeChipFilters: [],
       addTask: vi.fn(),
@@ -41,7 +42,7 @@ describe('Tasks screen sections', () => {
   it('renders every task exactly once (overdue tasks are not repeated in the main list)', () => {
     render(<TasksView />);
     const titles = screen.getAllByTestId('task-row').map((row) => row.textContent);
-    expect(titles.sort()).toEqual(['Blocked and overdue', 'Future task', 'Overdue dentist', 'Overdue plumber']);
+    expect(titles.sort()).toEqual(['Blocked and overdue', 'Future task', 'Overdue dentist', 'Overdue plumber', 'Started task']);
     const overdue = screen.getByTestId('overdue-section');
     expect(within(overdue).getAllByTestId('task-row').map((row) => row.textContent)).toEqual(['Overdue plumber', 'Overdue dentist']);
   });

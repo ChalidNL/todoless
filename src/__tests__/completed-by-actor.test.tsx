@@ -87,6 +87,16 @@ describe('completion is attributed to the current user', () => {
     expect(api.updateTask.mock.calls[0][1]).not.toHaveProperty('completedBy');
   });
 
+  it('starting a task (in_progress) clears completion metadata and is not attributed as done', async () => {
+    render(<AppProvider><RunOnceWhenReady run={(app) => app.moveTaskToStatus('task-2', 'in_progress')} /></AppProvider>);
+    await waitFor(() => expect(api.updateTask).toHaveBeenCalledTimes(1));
+    expect(api.updateTask).toHaveBeenCalledWith('task-2', {
+      status: 'in_progress',
+      completedAt: undefined,
+      completedBy: undefined,
+    });
+  });
+
   it('an explicit completedBy is respected', async () => {
     render(<AppProvider><RunOnceWhenReady run={(app) => app.updateTask('task-1', { status: 'done', completedBy: 'user-2' })} /></AppProvider>);
     await waitFor(() => expect(api.updateTask).toHaveBeenCalledTimes(1));

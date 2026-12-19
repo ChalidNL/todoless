@@ -926,7 +926,7 @@ test('v1 create accepts priority/due_date and rejects invalid input (#225)', asy
   assert.equal(created.status, 201, JSON.stringify(created.data))
   const rec = await getRecord('tasks', created.data.id)
   assert.equal(rec.data?.priority, 'high')
-  assert.equal(rec.data?.status, 'todo', 'in_progress is an alias of todo')
+  assert.equal(rec.data?.status, 'in_progress', 'in_progress is stored as its own status')
   assert.equal(new Date(rec.data?.due_date).toISOString(), '2026-11-05T08:00:00.000Z')
 
   for (const [body, error] of [
@@ -1153,24 +1153,38 @@ test('ICS export includes the due-date task as a VEVENT (GH#12, fixed)', async (
 })
 
 // --- 8c. #232: one status vocabulary on the token/agent routes ----------
-test('GET /api/agent/tasks accepts the real statuses (+ in_progress alias) and rejects the rest (#232)', async () => {
+test('GET /api/agent/tasks accepts the four stored statuses and rejects the rest (#232)', async () => {
   const token = (await api('POST', '/api/api-tokens', { token: adminToken, body: { name: 'status-vocab', permissions: ['tasks:read', 'tasks:write'] } })).data?.token
   assert.ok(token, 'expected a member API token')
-  // a backlog task assigned to the admin so the filter has something to find
+  // a backlog task and an in-progress task assigned to the admin so the filters have something to find
   const created = await api('POST', '/api/collections/tasks/records', {
     token: adminToken,
     body: { title: 'Smoke backlog task', status: 'backlog', is_private: false, user: admin.id, assigned_to: admin.id },
   })
   assert.equal(created.status, 200)
+  const started = await api('POST', '/api/collections/tasks/records', {
+    token: adminToken,
+    body: { title: 'Smoke in-progress task', status: 'in_progress', is_private: false, user: admin.id, assigned_to: admin.id },
+  })
+  assert.equal(started.status, 200)
 
   const backlog = await api('GET', '/api/agent/tasks?status=backlog', { token })
   assert.equal(backlog.status, 200, 'backlog is a real status and must not be rejected')
   assert.ok(backlog.data.tasks.some((t) => t.id === created.data.id), 'the backlog filter finds the backlog task')
 
-  const alias = await api('GET', '/api/agent/tasks?status=in_progress', { token })
+  const inProgress = await api('GET', '/api/agent/tasks?status=in_progress', { token })
+  assert.equal(inProgress.status, 200, 'in_progress is a real stored status')
+  assert.ok(inProgress.data.tasks.some((t) => t.id === started.data.id), 'the in_progress filter finds the in-progress task')
+
   const todo = await api('GET', '/api/agent/tasks?status=todo', { token })
-  assert.equal(alias.status, 200)
-  assert.deepEqual(alias.data.tasks.map((t) => t.id).sort(), todo.data.tasks.map((t) => t.id).sort(), 'in_progress is an alias of todo')
+  assert.equal(todo.status, 200)
+  assert.ok(!todo.data.tasks.some((t) => t.id === started.data.id), 'in_progress is no longer an alias of todo')
+
+  const badPatch = await api('PATCH', `/api/agent/tasks/${started.data.id}`, { token, body: { status: 'doing' } })
+  assert.equal(badPatch.status, 400, 'agent task PATCH validates status against the vocabulary')
+  const patched = await api('PATCH', `/api/agent/tasks/${started.data.id}`, { token, body: { status: 'done' } })
+  assert.equal(patched.status, 200)
+  assert.equal(patched.data?.status, 'done')
 
   for (const bogus of ['cancelled', 'doing']) {
     const r = await api('GET', `/api/agent/tasks?status=${bogus}`, { token })

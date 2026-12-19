@@ -42,6 +42,7 @@ function writeFiltersToUrl(chipFilters: ChipFilter[]) {
 import type {
   Item,
   Task,
+  TaskStatus,
   Note,
   Label,
   Shop,
@@ -171,7 +172,7 @@ interface AppContextType {
   clearChipFilters: () => void;
   isChipFilterActive: (type: string, id: string) => boolean;
   showCompletionMessage: (message: string) => void;
-  moveTaskToStatus: (taskId: string, status: 'backlog' | 'todo' | 'done') => void;
+  moveTaskToStatus: (taskId: string, status: TaskStatus) => void;
   swapEntity: (id: string) => void;
   generateInviteCode: (type?: 'human' | 'agent') => Promise<InviteCode | null>;
   deleteInviteCode: (id: string) => void;
@@ -733,7 +734,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
 
   const showCompletionMessage = (message: string) => setCompletionMessage(message);
 
-  const moveTaskToStatus = (taskId: string, status: 'backlog' | 'todo' | 'done') => {
+  const moveTaskToStatus = (taskId: string, status: TaskStatus) => {
     // Moving OUT of 'done' must clear completion metadata or PocketBase keeps
     // the old completed_at (GH#80) — the done-today counter would keep counting.
     updateTask(taskId, status === 'done' ? { status, completedAt: Date.now() } : { status, completedAt: undefined, completedBy: undefined });

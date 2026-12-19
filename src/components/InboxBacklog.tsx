@@ -72,7 +72,8 @@ export const InboxBacklog = () => {
     .filter(isNotSubtask);
 
   const backlogCount = backlogTasks.length;
-  const todoCount = tasks.filter((t) => t.status === 'todo' && !t.archived && isNotSubtask(t)).length;
+  const isTodoSprintStatus = (status: string) => status === 'todo' || status === 'in_progress';
+  const todoCount = tasks.filter((t) => isTodoSprintStatus(t.status) && !t.archived && isNotSubtask(t)).length;
   const blockedCount = blockedTasks.length;
   const doneToday = tasks.filter((t) => {
     // Only tasks still in 'done' count — a reopened/backlog task must not keep
@@ -130,7 +131,10 @@ export const InboxBacklog = () => {
       return filtered.filter((t) => t.status === 'backlog' && !t.archived);
     }
     if (activeStatusFilter === 'todo') {
-      return filtered.filter((t) => t.status === 'todo' && !t.archived);
+      return filtered.filter((t) => isTodoSprintStatus(t.status) && !t.archived);
+    }
+    if (activeStatusFilter === 'in_progress') {
+      return filtered.filter((t) => t.status === 'in_progress' && !t.archived);
     }
     if (activeStatusFilter === 'done-today') {
       return filtered.filter((t) => {

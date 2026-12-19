@@ -76,7 +76,8 @@ export const TasksView = () => {
         case 'status':
           if (f.id === 'focus') filtered = filtered.filter((t) => !!t.focus || (isDueWithin24h(t.dueDate) && t.priority === 'high'));
           if (f.id === 'blocked') filtered = filtered.filter((t) => !!t.blocked);
-          if (f.id === 'todo') filtered = filtered.filter((t) => t.status === 'todo' && !t.blocked);
+          if (f.id === 'todo') filtered = filtered.filter((t) => (t.status === 'todo' || t.status === 'in_progress') && !t.blocked);
+          if (f.id === 'in_progress') filtered = filtered.filter((t) => t.status === 'in_progress' && !t.blocked);
           if (f.id === 'done') filtered = filtered.filter((t) => t.status === 'done');
           break;
       }
@@ -95,7 +96,7 @@ export const TasksView = () => {
   const filteredTasks = getFilteredTasks();
 
   // Separate into sections
-  const activeTasks = filteredTasks.filter(task => task.status === 'todo');
+  const activeTasks = filteredTasks.filter(task => task.status === 'todo' || task.status === 'in_progress');
   const completedTasks = filteredTasks.filter(task => task.status === 'done');
 
   // Focus: tasks with focus=true OR (due <24h AND high priority) — not blocked, not done

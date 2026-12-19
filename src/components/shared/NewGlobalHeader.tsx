@@ -281,6 +281,7 @@ export const AppHeader = ({
                     <div className="flex flex-wrap gap-1 p-1.5">
                       {[
                         { id: 'todo', label: t('dashboard.todoSprint'), color: '#16a34a' },
+                        { id: 'in_progress', label: t('tasks.inProgress'), color: '#2563eb' },
                         { id: 'focus', label: t('tasks.focus'), color: '#f97316' },
                         { id: 'blocked', label: t('dashboard.blocked'), color: '#e11d48' },
                         { id: 'done', label: t('dashboard.doneSprint'), color: '#7c3aed' },

@@ -3,7 +3,7 @@ import { parentTaskCandidates } from '../../lib/parent-task-candidates';
 import { Task, RepeatInterval, userDisplayName } from '../../types';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../lib/pocketbase-client';
-import { Check, ChevronDown, ChevronUp, Trash2, Tag, User, CalendarDays, Flag, ArrowLeftRight, X, AlertTriangle, Inbox, Target, GitBranch, MoreHorizontal, Edit2, MessageSquare, Save } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Trash2, Tag, User, CalendarDays, Flag, ArrowLeftRight, X, AlertTriangle, Inbox, Target, GitBranch, MoreHorizontal, Edit2, MessageSquare, Save, Play, Undo2 } from 'lucide-react';
 import { t, formatDate } from '../../i18n/translations';
 import { getRepeatChipLabel, getRepeatLabel, getRepeatOptions } from '../../lib/repeat-options';
 import { getCompactUserName } from '../../lib/member-role-utils';
@@ -485,6 +485,7 @@ export const CompactTaskCard = ({ task, showCheckbox = true, urgent = false, sta
                 subtaskCount,
                 completedSubtaskCount,
                 priority: task.priority || null,
+                inProgress: task.status === 'in_progress',
               }}
               expanded={showMenu}
               themeColor="#22c55e"
@@ -870,6 +871,18 @@ export const CompactTaskCard = ({ task, showCheckbox = true, urgent = false, sta
               {/* Others editor */}
               {activeEditor === 'others' && (
                 <div className="mt-2 space-y-1.5">
+                  {task.status !== 'in_progress' && task.status !== 'done' && (
+                    <button type="button" onClick={() => { moveTaskToStatus(task.id, 'in_progress'); showCompletionMessage(t('tasks.movedToInProgress')); setActiveEditor(null); }} className="w-full flex items-center gap-2 px-3 py-2 text-sm text-left rounded border border-sky-200 text-sky-700 bg-sky-50 hover:bg-sky-100 transition-colors">
+                      <Play className="w-4 h-4" strokeWidth={1.75} />
+                      <span>{t('tasks.moveToInProgress')}</span>
+                    </button>
+                  )}
+                  {task.status === 'in_progress' && (
+                    <button type="button" onClick={() => { moveTaskToStatus(task.id, 'todo'); showCompletionMessage(t('tasks.movedToTodo')); setActiveEditor(null); }} className="w-full flex items-center gap-2 px-3 py-2 text-sm text-left rounded border border-neutral-200 hover:bg-neutral-50 transition-colors">
+                      <Undo2 className="w-4 h-4 text-neutral-500" strokeWidth={1.75} />
+                      <span>{t('tasks.moveToTodo')}</span>
+                    </button>
+                  )}
                   <button type="button" onClick={() => swapEntity(task.id)} className="w-full flex items-center gap-2 px-3 py-2 text-sm text-left rounded border border-neutral-200 hover:bg-neutral-50 transition-colors">
                     <ArrowLeftRight className="w-4 h-4 text-neutral-500" strokeWidth={1.75} />
                     <span>{t('tasks.swap')}</span>
