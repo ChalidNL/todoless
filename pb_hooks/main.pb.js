@@ -461,7 +461,7 @@ try {
     var _PRIORITIES = ['low','medium','high'];
     var _taskStatus = require(__hooks + '/lib/task-status.js');
     var _TASK_STATUSES = _taskStatus.TASK_STATUSES;
-    // 'in_progress' is accepted as an alias of 'todo' (same as the agents API).
+    // Status input is trimmed and checked against the collection enum below.
     function _normStatus(v){ return _taskStatus.normalizeTaskStatus(v); }
     function _parseDue(v){
       if (v === null || v === '') return { ok: true, value: null };

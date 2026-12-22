@@ -13,7 +13,7 @@ routerAdd('GET', '/api/openapi.json', (c) => {
       type: { type: "string", enum: ["task", "grocery"], description: "Entry type" },
       title: { type: "string", example: "Buy milk" },
       description: { type: "string", example: "2% organic" },
-      status: { type: "string", enum: ["todo", "done", "backlog"], description: "Tasks only; \"in_progress\" is accepted on input as an alias of \"todo\"", example: "todo" },
+      status: { type: "string", enum: ["backlog", "todo", "in_progress", "done"], description: "Tasks only", example: "todo" },
       assignee_id: { type: "string", description: "Assigned user ID", nullable: true },
       labels: { type: "array", items: { type: "string" }, example: ["shopping"] },
       shop_id: { type: "string", description: "Shop ID (grocery only)", nullable: true },
@@ -29,7 +29,7 @@ routerAdd('GET', '/api/openapi.json', (c) => {
     return {
       id: { type: "string" },
       title: { type: "string", example: "Fix login bug" },
-      status: { type: "string", enum: ["todo", "done", "backlog"], example: "todo" },
+      status: { type: "string", enum: ["backlog", "todo", "in_progress", "done"], example: "todo" },
       blocked: { type: "boolean", example: false },
       blocked_comment: { type: "string", nullable: true },
       priority: { type: "string", enum: ["low", "medium", "high"], example: "medium" },
@@ -522,7 +522,7 @@ routerAdd('GET', '/api/openapi.json', (c) => {
     return {
       tags: ["Tasks"], summary: "Move task status", operationId: "moveTask",
       parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
-      requestBody: { required: true, content: { "application/json": { schema: { type: "object", properties: { status: { type: "string", enum: ["backlog", "todo", "done"] } } } } } },
+      requestBody: { required: true, content: { "application/json": { schema: { type: "object", properties: { status: { type: "string", enum: ["backlog", "todo", "in_progress", "done"] } } } } } },
       security: authRequired(),
       responses: { "200": { description: "Task moved" } },
     };
@@ -1079,7 +1079,7 @@ routerAdd('GET', '/api/openapi.json', (c) => {
       "/agent/audit-log": { get: { tags: ["Agents"], summary: "List agent audit log entries", operationId: "agentAuditLog", security: authRequired(), responses: { "200": { description: "Audit entries" } } } },
 
       // ── Agent tasks & reminders (API-key scoped, API-005) ──
-      "/agent/tasks": { get: { tags: ["Agents", "Tasks"], summary: "List tasks assigned to the agent's user", operationId: "agentListTasks", parameters: [{ name: "status", in: "query", schema: { type: "string", enum: ["backlog", "todo", "done"] }, description: "Filter by status; \"in_progress\" is accepted as an alias of \"todo\"" }, { name: "sort", in: "query", schema: { type: "string", enum: ["created", "-created", "updated", "-updated", "due_date", "-due_date", "priority", "-priority"] } }], security: [], responses: { "200": { description: "Tasks" }, "400": { description: "Invalid status" }, "401": { description: "Invalid API key" }, "403": { description: "Missing scope" } } } },
+      "/agent/tasks": { get: { tags: ["Agents", "Tasks"], summary: "List tasks assigned to the agent's user", operationId: "agentListTasks", parameters: [{ name: "status", in: "query", schema: { type: "string", enum: ["backlog", "todo", "in_progress", "done"] }, description: "Filter by status" }, { name: "sort", in: "query", schema: { type: "string", enum: ["created", "-created", "updated", "-updated", "due_date", "-due_date", "priority", "-priority"] } }], security: [], responses: { "200": { description: "Tasks" }, "400": { description: "Invalid status" }, "401": { description: "Invalid API key" }, "403": { description: "Missing scope" } } } },
       "/agent/tasks/{id}": { patch: { tags: ["Agents", "Tasks"], summary: "Update a task assigned to the agent's user", operationId: "agentUpdateTask", parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }], security: [], responses: { "200": { description: "Updated" }, "403": { description: "Not assigned / missing scope" }, "404": { description: "Not found" } } } },
       "/agent/reminders": {
         post: { tags: ["Agents", "Reminders"], summary: "Create a reminder as an agent", operationId: "agentCreateReminder", requestBody: { required: true, content: { "application/json": { schema: { type: "object", properties: { title: st(), reminder_time: st() }, required: ["title", "reminder_time"] } } } }, security: [], responses: { "201": { description: "Reminder created" } } },

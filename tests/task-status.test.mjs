@@ -14,16 +14,16 @@ function loadLib() {
   return sandbox.module.exports
 }
 
-test('the vocabulary is the schema select: backlog, todo, done', () => {
+test('the vocabulary is the schema select: backlog, todo, in_progress, done', () => {
   const { TASK_STATUSES, isTaskStatus } = loadLib()
-  assert.deepEqual([...TASK_STATUSES], ['backlog', 'todo', 'done']) // array from the vm context: compare values
+  assert.deepEqual([...TASK_STATUSES], ['backlog', 'todo', 'in_progress', 'done']) // array from the vm context: compare values
   for (const s of TASK_STATUSES) assert.ok(isTaskStatus(s))
-  for (const s of ['in_progress', 'cancelled', 'doing', '', null, undefined]) assert.equal(isTaskStatus(s), false)
+  for (const s of ['cancelled', 'doing', '', null, undefined]) assert.equal(isTaskStatus(s), false)
 })
 
-test('in_progress is an alias of todo; input is trimmed; empty stays empty', () => {
+test('normalizeTaskStatus trims; empty stays empty; in_progress is a stored status, not an alias', () => {
   const { normalizeTaskStatus } = loadLib()
-  assert.equal(normalizeTaskStatus('in_progress'), 'todo')
+  assert.equal(normalizeTaskStatus('in_progress'), 'in_progress')
   assert.equal(normalizeTaskStatus(' done '), 'done')
   assert.equal(normalizeTaskStatus(''), '')
   assert.equal(normalizeTaskStatus(null), '')

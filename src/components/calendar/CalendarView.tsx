@@ -79,7 +79,8 @@ export function CalendarView() {
         case 'status':
           if (f.id === 'focus') result = result.filter((item) => !!item.source.focus || (isDueWithin24h(item.source.dueDate) && item.source.priority === 'high'));
           if (f.id === 'blocked') result = result.filter((item) => !!item.source.blocked);
-          if (f.id === 'todo') result = result.filter((item) => item.source.status === 'todo' && !item.source.blocked);
+          if (f.id === 'todo') result = result.filter((item) => (item.source.status === 'todo' || item.source.status === 'in_progress') && !item.source.blocked);
+          if (f.id === 'in_progress') result = result.filter((item) => item.source.status === 'in_progress' && !item.source.blocked);
           if (f.id === 'done') result = result.filter((item) => item.source.status === 'done');
           break;
         case 'label':

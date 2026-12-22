@@ -20,7 +20,7 @@ export interface Shop {
 
 export type Priority = 'low' | 'medium' | 'high';
 type Horizon = 'week' | 'month' | '3months' | '6months' | 'year';
-type TaskStatus = 'backlog' | 'todo' | 'done';
+export type TaskStatus = 'backlog' | 'todo' | 'in_progress' | 'done';
 type SprintDuration = '1week' | '2weeks' | '3weeks' | '1month';
 type SprintStatus = 'planned' | 'active' | 'completed';
 export type RepeatInterval = 'day' | 'week' | 'month' | 'year' | 'month_weekday';

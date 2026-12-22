@@ -94,6 +94,7 @@
 071_rotate_user_token_keys.js
 072_lock_direct_user_delete_rule.js
 073_add_app_settings_notification_fields.js
+074_add_in_progress_status.js
 z061_label_visibility.js
 z062_enforce_label_privacy.js
 z063_fix_shared_label_rules.js

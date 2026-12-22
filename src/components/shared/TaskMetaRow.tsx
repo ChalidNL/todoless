@@ -1,5 +1,5 @@
 import React from 'react';
-import { CalendarDays, MessageSquare, Tag, RotateCcw } from 'lucide-react';
+import { CalendarDays, MessageSquare, Tag, RotateCcw, Play } from 'lucide-react';
 import { t } from '../../i18n/translations';
 import { AttributeChip } from './AttributeChip';
 import { PriorityIcon } from '../../lib/PriorityIcon';
@@ -26,6 +26,7 @@ interface MetaRowData {
   subtaskCount: number;
   completedSubtaskCount: number;
   priority: string | null;
+  inProgress: boolean;
 }
 
 interface TaskMetaRowProps {
@@ -62,10 +63,10 @@ export const TaskMetaRow = React.memo(function TaskMetaRow({
     labels, assignee, dateStr, isOverdue,
     repeatLabel, repeatChipLabel,
     hasComment, commentCount, subtaskCount, completedSubtaskCount,
-    priority,
+    priority, inProgress,
   } = data;
 
-  const hasAny = labels.length > 0 || assignee || dateStr || subtaskCount > 0 ||
+  const hasAny = labels.length > 0 || inProgress || assignee || dateStr || subtaskCount > 0 ||
     (priority && PRIORITY_COLORS[priority]) || repeatLabel || hasComment;
 
   if (!hasAny) return null;
@@ -112,6 +113,15 @@ export const TaskMetaRow = React.memo(function TaskMetaRow({
           onClick={() => onLabelClick(label.id)}
         />
       ))}
+
+      {/* ── 2b. In progress — status chip, blue ── */}
+      {inProgress && (
+        <AttributeChip
+          icon={<Play className="w-3 h-3" />}
+          label={t('tasks.inProgress')}
+          color="#2563eb"
+        />
+      )}
 
       {/* ── 3. Date — chip: calendar icon + date ── */}
       {dateStr && (

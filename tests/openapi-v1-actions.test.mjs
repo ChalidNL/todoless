@@ -14,8 +14,13 @@ test('every /api/v1 action is in the OpenAPI action enum and vice versa', () => 
   assert.deepEqual([...handled].sort(), [...documented].sort())
 })
 
-test('OpenAPI status/priority enums match the tasks collection values', () => {
+test('OpenAPI status enums match the stored tasks collection values', () => {
   const spec = read('pb_hooks/10_openapi.pb.js')
   assert.doesNotMatch(spec, /"urgent"|"normal"/, 'priority values were replaced by low/medium/high (migration 042)')
-  assert.doesNotMatch(spec, /status: \{ type: "string", enum: \[[^\]]*"in_progress"/, 'in_progress is not a stored status')
+  assert.match(
+    spec,
+    /status: \{ type: "string", enum: \["backlog", "todo", "in_progress", "done"\]/,
+    'in_progress is a stored status since migration 074',
+  )
+  assert.doesNotMatch(spec, /alias of \\"todo\\"/, 'in_progress is no longer an input alias of todo')
 })
