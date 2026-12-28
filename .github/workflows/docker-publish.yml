@@ -171,7 +171,11 @@ jobs:
             # are the documented exceptions), so the pin commit above would
             # otherwise sit ungated and unbuilt forever. Explicitly dispatch
             # this same workflow on main so a real run gates and builds it.
-            curl -sS -X POST \
+            # --fail-with-body: a 4xx/5xx here must fail the job, or a
+            # blocked/rejected dispatch (bad token, missing permission,
+            # rate limit) would exit 0 and leave the pin commit silently
+            # ungated/unbuilt again — the exact bug this step fixes.
+            curl -sS --fail-with-body -X POST \
               -H "Authorization: Bearer $GH_TOKEN" \
               -H "Accept: application/vnd.github+json" \
               "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/docker-publish.yml/dispatches" \
