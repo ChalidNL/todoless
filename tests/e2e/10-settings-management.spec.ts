@@ -184,7 +184,8 @@ test('preferences and notifications: setting changes persist across reload', asy
 
   // Preferences has no link to Notifications; navigate via the settings home.
   await page.getByRole('link', { name: 'Settings', exact: true }).first().click();
-  await page.getByRole('link', { name: 'Notifications' }).click();
+  // The header bell and the settings home card share the name 'Notifications'.
+  await page.locator('a[href="/settings/notifications"]').filter({ hasText: 'Notifications' }).first().click();
   const reminders = page.getByLabel('Task reminders');
   const leadTime = page.getByLabel('Reminder lead time');
   await expect(reminders).toBeChecked();

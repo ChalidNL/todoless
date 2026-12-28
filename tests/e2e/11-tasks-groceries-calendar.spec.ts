@@ -152,10 +152,13 @@ test('groceries: shop assignment, shop chip filter, category sort and restock', 
   await itemA.getByRole('button', { name: 'Open Editor' }).click();
   await itemA.getByRole('button', { name: 'Select shop' }).click();
   await itemA.getByRole('button', { name: GROCERY_SHOP, exact: true }).click();
-  await expect(itemA.getByText(GROCERY_SHOP)).toBeVisible();
+  // Close the editor first: a chip click with the editor open clears the shop instead of filtering.
+  await itemA.getByRole('button', { name: 'Close Editor' }).first().click();
+  const shopChip = itemA.getByRole('button', { name: GROCERY_SHOP, exact: true }).first();
+  await expect(shopChip).toBeVisible();
 
   // Clicking the shop chip filters the list to that shop only.
-  await itemA.getByText(GROCERY_SHOP).click();
+  await shopChip.click();
   await expect(page.getByTestId('active-filter-chips')).toContainText(GROCERY_SHOP);
   await expect(itemA).toBeVisible();
   await expect(itemB).toHaveCount(0);
@@ -247,7 +250,8 @@ test('calendar ICS: export downloads a calendar and importing an .ics creates a 
   ].join('\r\n');
 
   await page.getByRole('button', { name: 'Import Calendar (.ics)' }).click();
-  const dialog = page.getByRole('dialog');
+  // ImportDialog renders a plain overlay div (no role="dialog" yet; tracked on the follow-up card).
+  const dialog = page.locator('div.fixed.inset-0.z-50').first();
   await expect(dialog).toContainText('Import Calendar (.ics)');
   await dialog.locator('#ics-file-input').setInputFiles({
     name: 'e2e-import.ics',
