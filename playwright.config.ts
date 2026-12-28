@@ -20,6 +20,7 @@ export default defineConfig({
   outputDir: 'test-results',
   use: {
     baseURL: process.env.E2E_BASE_URL || 'http://127.0.0.1:4173',
+    ...(process.env.PW_CHROME_PATH ? { launchOptions: { executablePath: process.env.PW_CHROME_PATH } } : {}),
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     ...devices['Pixel 7'],
