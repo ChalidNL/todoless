@@ -23,13 +23,19 @@ jobs:
 
   build-and-push:
     needs: [gate]
-    # The pin-bump commit below is pushed by github-actions[bot]; without this
-    # guard that push would re-trigger this job and rebuild images forever.
-    if: github.actor != 'github-actions[bot]'
+    # The pin-bump commit below is pushed by github-actions[bot] via
+    # GITHUB_TOKEN, which never creates a push-triggered run. We let that
+    # commit's own push event be skipped here (actor check) but still gate
+    # it for real by immediately dispatching a workflow_dispatch run on main
+    # (see the "Dispatch gated rebuild" step below), which DOES create a run
+    # even with GITHUB_TOKEN. That dispatched run's actor is still
+    # github-actions[bot], so it must be allowed through here too.
+    if: github.actor != 'github-actions[bot]' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
       contents: write # push the auto-pinned docker-compose.yml back to main
       packages: write
+      actions: write # dispatch a follow-up gated run for the auto-pin commit
 
     steps:
       - name: Checkout
@@ -145,7 +151,10 @@ jobs:
       - name: Auto-pin compose to this build and commit it back to main
         # Only a main-branch build publishes the :<sha> tags the pin script
         # resolves. Release tags (v*) must not move the main compose pin.
-        if: github.ref_type == 'branch' && github.ref_name == 'main'
+        # Skip on the dispatched run itself, or it would try to re-pin an
+        # already-pinned commit and push nothing (diff is empty anyway, but
+        # this keeps intent explicit and avoids a redundant pin script run).
+        if: github.ref_type == 'branch' && github.ref_name == 'main' && github.event_name != 'workflow_dispatch'
         run: |
           set -euo pipefail
           # Both images were just pushed with a :<sha> tag; resolve their
@@ -160,3 +169,24 @@ jobs:
             # extraheader, so a plain push authenticates with it.
             git push origin HEAD:main
           }
+
+      - name: Dispatch gated rebuild for the auto-pin commit
+        # GITHUB_TOKEN pushes (the auto-pin commit above) never create a
+        # push-triggered workflow run, so the pin commit would otherwise sit
+        # on main with zero check-runs and fail release-gate.py forever.
+        # workflow_dispatch DOES create a run even when started with
+        # GITHUB_TOKEN, so fire one explicitly for the exact SHA we just
+        # pushed on every workflow release-gate.py requires a context from:
+        # this one (quality-gate + build-and-push contexts) and secret-scan
+        # (Gitleaks scan context). Only fire if the previous step actually
+        # committed+pushed (HEAD moved past $GITHUB_SHA); if the compose
+        # file was already pinned there is nothing new on main to gate.
+        if: github.ref_type == 'branch' && github.ref_name == 'main' && github.event_name != 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            gh workflow run docker-publish.yml --ref main
+            gh workflow run secret-scan.yml --ref main
+          fi
