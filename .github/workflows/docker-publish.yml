@@ -25,11 +25,13 @@ jobs:
     needs: [gate]
     # The pin-bump commit below is pushed by github-actions[bot]; without this
     # guard that push would re-trigger this job and rebuild images forever.
-    if: github.actor != 'github-actions[bot]'
+    # Explicit workflow_dispatch is the exception: it gates the pin commit once.
+    if: github.actor != 'github-actions[bot]' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
       contents: write # push the auto-pinned docker-compose.yml back to main
       packages: write
+      actions: write # dispatch this workflow again so the pin commit is gated/built
 
     steps:
       - name: Checkout
@@ -143,9 +145,14 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Auto-pin compose to this build and commit it back to main
-        # Only a main-branch build publishes the :<sha> tags the pin script
-        # resolves. Release tags (v*) must not move the main compose pin.
-        if: github.ref_type == 'branch' && github.ref_name == 'main'
+        # Only a main-branch PUSH build publishes the :<sha> tags the pin
+        # script resolves. Release tags (v*) must not move the main compose
+        # pin. Scoping this to event_name == 'push' (not workflow_dispatch)
+        # is what stops the dispatch run triggered below from re-pinning —
+        # without it this step would fire again on that run and loop.
+        if: github.ref_type == 'branch' && github.ref_name == 'main' && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           # Both images were just pushed with a :<sha> tag; resolve their
@@ -159,4 +166,18 @@ jobs:
             # actions/checkout persisted the GITHUB_TOKEN as a git auth
             # extraheader, so a plain push authenticates with it.
             git push origin HEAD:main
+            # GitHub does NOT start a new workflow run for a push made with
+            # the default GITHUB_TOKEN (workflow_dispatch/repository_dispatch
+            # are the documented exceptions), so the pin commit above would
+            # otherwise sit ungated and unbuilt forever. Explicitly dispatch
+            # this same workflow on main so a real run gates and builds it.
+            # --fail-with-body: a 4xx/5xx here must fail the job, or a
+            # blocked/rejected dispatch (bad token, missing permission,
+            # rate limit) would exit 0 and leave the pin commit silently
+            # ungated/unbuilt again — the exact bug this step fixes.
+            curl -sS --fail-with-body -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/docker-publish.yml/dispatches" \
+              -d '{"ref":"main"}'
           }
