@@ -180,4 +180,13 @@ jobs:
               -H "Accept: application/vnd.github+json" \
               "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/docker-publish.yml/dispatches" \
               -d '{"ref":"main"}'
+            # release-gate.py also requires a "Gitleaks scan" context on the
+            # pin commit; that check lives in secret-scan.yml, which the
+            # push above does not trigger either (same GITHUB_TOKEN-push
+            # limitation). Dispatch it too.
+            curl -sS --fail-with-body -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/secret-scan.yml/dispatches" \
+              -d '{"ref":"main"}'
           }
