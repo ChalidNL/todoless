@@ -433,7 +433,9 @@
     "confirmNewPassword": "Neues Passwort bestätigen",
     "resetSubmit": "Neues Passwort speichern",
     "resetDone": "Dein Passwort wurde geändert. Du kannst dich jetzt mit dem neuen Passwort anmelden.",
-    "resetInvalidLink": "Dieser Link ist ungültig oder abgelaufen. Fordere auf dem Anmeldebildschirm einen neuen an."
+    "resetInvalidLink": "Dieser Link ist ungültig oder abgelaufen. Fordere auf dem Anmeldebildschirm einen neuen an.",
+    "gatewaySessionExpired": "Deine sichere Verbindungssitzung ist abgelaufen.",
+    "refreshAndRetry": "Aktualisieren & erneut versuchen"
   },
   "repeat": {
     "day": "Jeden Tag",

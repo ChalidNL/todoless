@@ -433,7 +433,9 @@
     "confirmNewPassword": "Confirma la contraseña nueva",
     "resetSubmit": "Guardar contraseña nueva",
     "resetDone": "Tu contraseña se ha cambiado. Ya puedes iniciar sesión con la nueva contraseña.",
-    "resetInvalidLink": "Este enlace no es válido o ha caducado. Solicita uno nuevo desde la pantalla de inicio de sesión."
+    "resetInvalidLink": "Este enlace no es válido o ha caducado. Solicita uno nuevo desde la pantalla de inicio de sesión.",
+    "gatewaySessionExpired": "Tu sesión de conexión segura ha caducado.",
+    "refreshAndRetry": "Actualizar y reintentar"
   },
   "repeat": {
     "day": "Cada día",

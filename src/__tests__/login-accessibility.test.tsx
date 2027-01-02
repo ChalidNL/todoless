@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Login } from '../components/Login';
+import { clearPwaAndReload } from '../lib/gateway-recovery';
 
 const signIn = vi.fn();
 vi.mock('../components/AuthProvider', () => ({
@@ -8,6 +9,9 @@ vi.mock('../components/AuthProvider', () => ({
 }));
 vi.mock('../components/shared/AppLogo', () => ({
   AppLogo: () => <div>todoless</div>,
+}));
+vi.mock('../lib/gateway-recovery', () => ({
+  clearPwaAndReload: vi.fn(),
 }));
 
 describe('redesign login accessibility', () => {
@@ -53,5 +57,22 @@ describe('redesign login accessibility', () => {
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Too many attempts. Please try again in a moment.');
     expect(signIn).toHaveBeenCalledWith('user@example.com', 'secret');
+  });
+
+  it('offers a refresh-and-retry action when the Cloudflare Access edge session expired', async () => {
+    const gatewayError = Object.assign(new Error('Something went wrong.'), { status: 0 });
+    signIn.mockResolvedValue({ error: gatewayError });
+
+    render(<Login onLogin={vi.fn()} />);
+
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'user@example.com' } });
+    fireEvent.change(screen.getByLabelText('Password', { selector: 'input' }), { target: { value: 'secret' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Log In' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Your secure connection session expired.');
+    const retry = screen.getByRole('button', { name: 'Refresh & retry' });
+    fireEvent.click(retry);
+    expect(clearPwaAndReload).toHaveBeenCalledTimes(1);
   });
 });

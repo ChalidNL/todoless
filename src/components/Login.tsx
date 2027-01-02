@@ -3,6 +3,8 @@ import { useAuth } from './AuthProvider';
 import { AppLogo } from './shared/AppLogo';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { t, translatePbError } from '../i18n/translations';
+import { clearPwaAndReload } from '../lib/gateway-recovery';
+import { isGatewayInterceptedError } from '../lib/load-error';
 import { pb } from '../lib/pocketbase';
 
 interface LoginProps {
@@ -16,6 +18,7 @@ export const Login = ({ onLogin, onSwitchToRegister }: LoginProps) => {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [gatewaySessionExpired, setGatewaySessionExpired] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [forgotEmail, setForgotEmail] = useState('');
@@ -31,6 +34,7 @@ export const Login = ({ onLogin, onSwitchToRegister }: LoginProps) => {
 
     setIsLoading(true);
     setError('');
+    setGatewaySessionExpired(false);
 
     const { error: signInError } = await signIn(email, password);
 
@@ -43,6 +47,13 @@ export const Login = ({ onLogin, onSwitchToRegister }: LoginProps) => {
       const status = (signInError as Error & { status?: number }).status;
       if (status === 429) {
         setError(t('auth.rateLimited'));
+        return;
+      }
+      // Cloudflare Access edge session expired: the intercepted response isn't
+      // PocketBase-shaped, so offer a real reload to trigger its re-auth flow.
+      if (isGatewayInterceptedError(signInError)) {
+        setError(t('auth.gatewaySessionExpired'));
+        setGatewaySessionExpired(true);
         return;
       }
       setError(translatePbError(signInError.message, 'auth.invalidCredentials'));
@@ -203,6 +214,16 @@ export const Login = ({ onLogin, onSwitchToRegister }: LoginProps) => {
 
           {error && (
             <p className="text-red-500 text-sm" role="alert">{error}</p>
+          )}
+
+          {gatewaySessionExpired && (
+            <button
+              type="button"
+              onClick={() => { void clearPwaAndReload(); }}
+              className="min-h-[var(--app-touch-target)] w-full rounded-[var(--app-radius-xl)] border border-[var(--app-primary)] px-4 py-3 text-sm font-bold text-[var(--app-primary)] transition active:scale-[0.98]"
+            >
+              {t('auth.refreshAndRetry')}
+            </button>
           )}
 
           <button

@@ -433,7 +433,9 @@
     "resetSubmit": "Nieuw wachtwoord opslaan",
     "resetDone": "Je wachtwoord is gewijzigd. Je kunt nu inloggen met je nieuwe wachtwoord.",
     "resetInvalidLink": "Deze resetlink is ongeldig of verlopen. Vraag een nieuwe aan via het inlogscherm.",
-    "rateLimited": "Te veel inlogpogingen. Probeer het even later opnieuw."
+    "rateLimited": "Te veel inlogpogingen. Probeer het even later opnieuw.",
+    "gatewaySessionExpired": "Je beveiligde verbindingssessie is verlopen.",
+    "refreshAndRetry": "Vernieuwen en opnieuw proberen"
   },
   "repeat": {
     "day": "Elke dag",

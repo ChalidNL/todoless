@@ -433,7 +433,9 @@
     "resetSubmit": "Save new password",
     "resetDone": "Your password has been changed. You can now log in with your new password.",
     "resetInvalidLink": "This reset link is invalid or has expired. Request a new one from the login screen.",
-    "rateLimited": "Too many attempts. Please try again in a moment."
+    "rateLimited": "Too many attempts. Please try again in a moment.",
+    "gatewaySessionExpired": "Your secure connection session expired.",
+    "refreshAndRetry": "Refresh & retry"
   },
   "repeat": {
     "day": "Every day",
