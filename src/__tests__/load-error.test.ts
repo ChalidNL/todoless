@@ -1,6 +1,16 @@
 import { ClientResponseError } from 'pocketbase';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { classifyLoadError, isGatewayInterceptedError } from '../lib/load-error';
+
+function withNavigatorOnLine<T>(onLine: boolean, run: () => T): T {
+  const originalOnLine = navigator.onLine;
+  Object.defineProperty(navigator, 'onLine', { configurable: true, value: onLine });
+  try {
+    return run();
+  } finally {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: originalOnLine });
+  }
+}
 
 describe('classifyLoadError', () => {
   it('distinguishes offline, auth, forbidden, server and unknown failures', () => {
@@ -30,18 +40,56 @@ describe('isGatewayInterceptedError', () => {
     expect(isGatewayInterceptedError(new Error('Something went wrong.'))).toBe(true);
   });
 
-  it('returns false for genuine failed fetches wrapped in ClientResponseError (status 0)', () => {
-    const sdkError = new ClientResponseError(new TypeError('Failed to fetch'));
-    expect(sdkError.status).toBe(0);
-    expect(sdkError.message).toBe('Something went wrong.');
-    expect(isGatewayInterceptedError(sdkError)).toBe(false);
+  it('returns false for genuine offline failed fetches (status 0 + TypeError) when navigator.onLine is false', () => {
+    withNavigatorOnLine(false, () => {
+      const sdkError = new ClientResponseError(new TypeError('Failed to fetch'));
+      expect(sdkError.status).toBe(0);
+      expect(sdkError.message).toBe('Something went wrong.');
+      expect(sdkError.originalError).toBeInstanceOf(TypeError);
+      expect(isGatewayInterceptedError(sdkError)).toBe(false);
 
-    expect(isGatewayInterceptedError({
-      status: 0,
-      message: 'Something went wrong.',
-      originalError: new TypeError('Failed to fetch'),
-    })).toBe(false);
-    expect(isGatewayInterceptedError(Object.assign(new Error('Something went wrong.'), { status: 0 }))).toBe(false);
+      expect(isGatewayInterceptedError({
+        status: 0,
+        message: 'Something went wrong.',
+        originalError: new TypeError('Failed to fetch'),
+      })).toBe(false);
+      expect(isGatewayInterceptedError(Object.assign(new Error('Something went wrong.'), { status: 0 }))).toBe(false);
+    });
+  });
+
+  it('returns true for CORS-blocked Cloudflare Access redirect (status 0 + TypeError) while online', () => {
+    withNavigatorOnLine(true, () => {
+      // Same-origin fetch() -> 302 to dardari.cloudflareaccess.com with no CORS
+      // headers rejects with TypeError('Failed to fetch'); the PocketBase SDK
+      // wraps that as status 0 / "Something went wrong." / originalError TypeError.
+      const sdkError = new ClientResponseError(new TypeError('Failed to fetch'));
+      expect(sdkError.status).toBe(0);
+      expect(sdkError.message).toBe('Something went wrong.');
+      expect(sdkError.originalError).toBeInstanceOf(TypeError);
+      expect(isGatewayInterceptedError(sdkError)).toBe(true);
+
+      expect(isGatewayInterceptedError({
+        status: 0,
+        message: 'Something went wrong.',
+        originalError: new TypeError('Failed to fetch'),
+      })).toBe(true);
+      expect(isGatewayInterceptedError(Object.assign(new Error('Something went wrong.'), { status: 0 }))).toBe(true);
+    });
+  });
+
+  it('returns true for status 0 + TypeError when navigator is unavailable (SSR/test)', () => {
+    vi.stubGlobal('navigator', undefined);
+    try {
+      const sdkError = new ClientResponseError(new TypeError('Failed to fetch'));
+      expect(isGatewayInterceptedError(sdkError)).toBe(true);
+      expect(isGatewayInterceptedError({
+        status: 0,
+        message: 'Something went wrong.',
+        originalError: new TypeError('Failed to fetch'),
+      })).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('returns false when the browser is offline', () => {
