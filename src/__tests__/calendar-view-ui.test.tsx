@@ -49,6 +49,8 @@ describe('CalendarView UI', () => {
   });
 
   it('shows one clean nav row with a period title and an unlabeled view dropdown', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 0, 2));
     render(<CalendarView />);
 
     expect(screen.getByRole('button', { name: 'Today' })).toBeInTheDocument();
@@ -61,6 +63,7 @@ describe('CalendarView UI', () => {
     expect(switcher).toHaveAttribute('data-component', 'shared-select');
     expect(switcher).toHaveValue('month');
     expect(screen.queryByRole('button', { name: 'Month' })).not.toBeInTheDocument();
+    vi.useRealTimers();
   });
 
   it('creates a selected-day task immediately when clicking Add button', () => {
