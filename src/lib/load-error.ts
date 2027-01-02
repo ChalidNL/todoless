@@ -25,35 +25,47 @@ export function classifyLoadError(error: unknown, online: boolean = typeof navig
  * login POST is answered by the edge (challenge/redirect HTML) instead of our
  * origin; the SDK can't read a PocketBase message and falls back to the literal
  * "Something went wrong." (status 200/302, or a missing status on a non-JSON body).
- * Status 0 means no HTTP response reached the client (offline, DNS, failed fetch),
- * not an intercepted response.
  *
- * Scope this narrowly to that symptom so real PocketBase auth errors (400, 401,
- * 403, 429, 5xx) and offline/aborted requests keep their existing handling.
+ * The primary real-world trigger is a same-origin fetch() that is redirected by
+ * the Access edge to https://dardari.cloudflareaccess.com/cdn-cgi/access/login/...
+ * without CORS headers. Per the fetch spec, the browser refuses to follow that
+ * redirect and rejects with a generic TypeError('Failed to fetch'), which the SDK
+ * wraps as status 0 + "Something went wrong." + originalError TypeError — the
+ * exact same JS shape as a genuine offline failure. The only client-side signal
+ * separating them is navigator.onLine: false means real connectivity loss, while
+ * true means we are online and this is a blocked Access redirect.
+ *
+ * Scope this narrowly so real PocketBase auth errors (400, 401, 403, 429, 5xx)
+ * and genuine offline requests keep their existing handling.
  */
 const POCKETBASE_AUTH_ERROR_STATUSES = new Set([400, 401, 403, 429]);
 const POCKETBASE_SDK_GENERIC_FALLBACK = 'something went wrong';
 
 export function isGatewayInterceptedError(error: unknown): boolean {
   if (!error || typeof error !== 'object' || error instanceof TypeError) return false;
+  // Genuine offline: keep safe-default behavior and never offer gateway recovery.
+  // When navigator is undefined (SSR / test), connectivity cannot be checked, so
+  // fall through rather than suppressing a harmless recovery action.
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
 
-  const originalError = (error as { originalError?: unknown }).originalError;
-  if (
-    originalError instanceof TypeError ||
-    (typeof navigator !== 'undefined' && navigator.onLine === false)
-  ) {
-    return false;
-  }
-
-  const { status, message } = error as { status?: unknown; message?: unknown };
+  const { status, message, originalError } = error as {
+    status?: unknown;
+    message?: unknown;
+    originalError?: unknown;
+  };
   if (typeof status === 'number') {
-    if (status === 0) return false;
     if (POCKETBASE_AUTH_ERROR_STATUSES.has(status)) return false;
     if (status >= 500 && status <= 599) return false;
     // A 2xx/3xx status on a thrown error cannot be a PocketBase error response
     // (the SDK throws only for >= 400): the gateway intercepted the request.
     if (status > 0 && status < 400) return true;
   }
+
+  // While online (or when navigator.onLine is unavailable), a status 0 /
+  // TypeError fetch failure is the CORS-blocked Access-redirect signature.
+  // Offering "Refresh & retry" is harmless even if misclassified, whereas
+  // excluding it reintroduces the expired-session regression.
+  if (status === 0 || originalError instanceof TypeError) return true;
 
   const normalized = typeof message === 'string'
     ? message.trim().toLowerCase().replace(/\.$/, '')
