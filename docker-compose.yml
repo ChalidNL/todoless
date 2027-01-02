@@ -8,7 +8,7 @@ services:
     # pin made `docker compose pull` fail with "manifest unknown". The digest is
     # immutable and architecture-independent; the sha tag names the build it came
     # from, the digest pins it. Dependabot renews the digest.
-    image: ghcr.io/chalidnl/todoless-frontend:3c5c27a22ef777aa20f0b6fc4b4fedfd96ba9232@sha256:4ae6da05df21b39e8820344118038861d5b0128bd09aabeb01cc6cb6d6fb53fd
+    image: ghcr.io/chalidnl/todoless-frontend:e8bb045689aeb93f974ebf877972d8a58870860a@sha256:d49a3595f484ec573a4375b3c464cc6f4197e31c13728e571dff61c093e774eb
     container_name: todoless
     restart: unless-stopped
     security_opt:
@@ -55,7 +55,7 @@ services:
 
   pocketbase:
     # v1.0.1 code, pinned by commit sha + manifest digest (see the note on the todoless service).
-    image: ghcr.io/chalidnl/todoless-pocketbase:3c5c27a22ef777aa20f0b6fc4b4fedfd96ba9232@sha256:0bfe22e793d64350c8c322fa715865201d6b86fd7d11f6f909e718ce68d10a8c
+    image: ghcr.io/chalidnl/todoless-pocketbase:e8bb045689aeb93f974ebf877972d8a58870860a@sha256:85587b85cd0a4973e45185613c1e679f6a9ae65168ae15db76de06bf769f73db
     container_name: todoless-pocketbase
     restart: unless-stopped
     security_opt:
