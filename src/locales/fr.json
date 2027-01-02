@@ -433,7 +433,9 @@
     "resetSubmit": "Enregistrer le mot de passe",
     "resetDone": "Votre mot de passe a été modifié. Vous pouvez maintenant vous connecter avec votre nouveau mot de passe.",
     "resetInvalidLink": "Ce lien de réinitialisation est invalide ou a expiré. Demandez-en un nouveau depuis l’écran de connexion.",
-    "rateLimited": "Trop de tentatives. Veuillez réessayer dans un instant."
+    "rateLimited": "Trop de tentatives. Veuillez réessayer dans un instant.",
+    "gatewaySessionExpired": "Votre session de connexion sécurisée a expiré.",
+    "refreshAndRetry": "Actualiser et réessayer"
   },
   "repeat": {
     "day": "Chaque jour",
