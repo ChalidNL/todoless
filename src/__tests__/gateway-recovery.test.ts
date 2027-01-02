@@ -44,7 +44,7 @@ describe('clearPwaAndReload', () => {
     expect(window.location.href).toMatch(/^\/\?_gateway_recovery=\d+$/);
   });
 
-  it('swallows service worker errors and still navigates', async () => {
+  it('deletes caches and still navigates when service worker registration fails', async () => {
     Object.defineProperty(navigator, 'serviceWorker', {
       configurable: true,
       value: {
@@ -53,10 +53,23 @@ describe('clearPwaAndReload', () => {
     });
 
     await expect(clearPwaAndReload()).resolves.toBeUndefined();
+    expect(caches.keys).toHaveBeenCalledTimes(1);
+    expect(deleteCache).toHaveBeenCalledWith('workbox-precache');
+    expect(deleteCache).toHaveBeenCalledWith('runtime');
     expect(window.location.href).toMatch(/^\/\?_gateway_recovery=\d+$/);
   });
 
-  it('swallows cache storage errors and still navigates', async () => {
+  it('still deletes caches and navigates when an unregister call rejects', async () => {
+    unregister.mockReset().mockRejectedValueOnce(new Error('unregister failed')).mockResolvedValue(true);
+
+    await expect(clearPwaAndReload()).resolves.toBeUndefined();
+    expect(unregister).toHaveBeenCalledTimes(2);
+    expect(deleteCache).toHaveBeenCalledWith('workbox-precache');
+    expect(deleteCache).toHaveBeenCalledWith('runtime');
+    expect(window.location.href).toMatch(/^\/\?_gateway_recovery=\d+$/);
+  });
+
+  it('still navigates when cache storage fails', async () => {
     vi.stubGlobal('caches', {
       keys: vi.fn().mockRejectedValue(new Error('caches unavailable')),
       delete: deleteCache,
@@ -65,5 +78,19 @@ describe('clearPwaAndReload', () => {
     await expect(clearPwaAndReload()).resolves.toBeUndefined();
     expect(unregister).toHaveBeenCalledTimes(2);
     expect(window.location.href).toMatch(/^\/\?_gateway_recovery=\d+$/);
+  });
+
+  it('does not throw when navigation itself is blocked', async () => {
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: {
+        get href() { return 'https://task.dardari.uk/'; },
+        set href(_value: string) { throw new DOMException('Navigation blocked', 'SecurityError'); },
+      },
+    });
+
+    await expect(clearPwaAndReload()).resolves.toBeUndefined();
+    expect(unregister).toHaveBeenCalledTimes(2);
+    expect(deleteCache).toHaveBeenCalledWith('workbox-precache');
   });
 });

@@ -60,7 +60,8 @@ describe('redesign login accessibility', () => {
   });
 
   it('offers a refresh-and-retry action when the Cloudflare Access edge session expired', async () => {
-    const gatewayError = Object.assign(new Error('Something went wrong.'), { status: 0 });
+    // Cloudflare Access answers the login POST with a redirect/challenge instead of PocketBase JSON.
+    const gatewayError = Object.assign(new Error('Something went wrong.'), { status: 302 });
     signIn.mockResolvedValue({ error: gatewayError });
 
     render(<Login onLogin={vi.fn()} />);

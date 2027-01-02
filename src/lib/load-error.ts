@@ -24,7 +24,9 @@ export function classifyLoadError(error: unknown, online: boolean = typeof navig
  * from the parsed JSON body. When Cloudflare Access expires its edge session, the
  * login POST is answered by the edge (challenge/redirect HTML) instead of our
  * origin; the SDK can't read a PocketBase message and falls back to the literal
- * "Something went wrong." (status 200/302 or 0 for a non-JSON body).
+ * "Something went wrong." (status 200/302, or a missing status on a non-JSON body).
+ * Status 0 means no HTTP response reached the client (offline, DNS, failed fetch),
+ * not an intercepted response.
  *
  * Scope this narrowly to that symptom so real PocketBase auth errors (400, 401,
  * 403, 429, 5xx) and offline/aborted requests keep their existing handling.
@@ -35,8 +37,17 @@ const POCKETBASE_SDK_GENERIC_FALLBACK = 'something went wrong';
 export function isGatewayInterceptedError(error: unknown): boolean {
   if (!error || typeof error !== 'object' || error instanceof TypeError) return false;
 
+  const originalError = (error as { originalError?: unknown }).originalError;
+  if (
+    originalError instanceof TypeError ||
+    (typeof navigator !== 'undefined' && navigator.onLine === false)
+  ) {
+    return false;
+  }
+
   const { status, message } = error as { status?: unknown; message?: unknown };
   if (typeof status === 'number') {
+    if (status === 0) return false;
     if (POCKETBASE_AUTH_ERROR_STATUSES.has(status)) return false;
     if (status >= 500 && status <= 599) return false;
     // A 2xx/3xx status on a thrown error cannot be a PocketBase error response
